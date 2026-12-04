@@ -41,7 +41,7 @@ export function LoanList({
               <tr
                 key={loan.id}
                 onClick={() => onSelect(loan)}
-                className={`cursor-pointer transition-colors ${selectedId === loan.id ? "bg-blue-50/50" : "hover:bg-slate-50"}`}
+                className={`cursor-pointer transition-colors ${selectedId === loan.id ? "bg-blue-50/80" : "hover:bg-slate-50"}`}
               >
                 <td className="py-4">
                   <p className="font-semibold text-slate-900">{loan.id}</p>

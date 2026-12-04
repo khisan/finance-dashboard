@@ -13,7 +13,9 @@ export function LoanPanel({ loan }: { loan: DashboardLoan }) {
       <div className="mt-4 space-y-3 text-sm">
         <div className="flex justify-between">
           <span className="text-slate-500">Borrower:</span>
-          <span className="font-semibold text-slate-900">{loan.borrowerName}</span>
+          <span className="font-semibold text-slate-900">
+            {loan.borrowerName}
+          </span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-500">Loan Amount:</span>
@@ -31,12 +33,16 @@ export function LoanPanel({ loan }: { loan: DashboardLoan }) {
 
       {/* Collateral Section */}
       <div className="mt-6 rounded-xl bg-slate-50 p-4 border border-slate-100">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+        <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">
           Collateral Info
         </p>
-        <p className="mt-2 font-semibold text-slate-900">{loan.collateral.type}</p>
-        <p className="text-xs text-slate-500">Doc No: {loan.collateral.documentNo}</p>
-        <div className="mt-2 flex justify-between text-xs border-t border-slate-200 pt-2">
+        <p className="mt-2 font-semibold text-slate-900">
+          {loan.collateral.type}
+        </p>
+        <p className="text-xs text-slate-500">
+          Doc No: {loan.collateral.documentNo}
+        </p>
+        <div className="mt-2 flex justify-between text-sm border-t border-slate-200 pt-2">
           <span className="text-slate-500">Est. Value:</span>
           <span className="font-bold text-emerald-600">
             {formatRupiah(loan.collateral.estimatedValue)}
