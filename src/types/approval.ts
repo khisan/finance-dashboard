@@ -35,4 +35,6 @@ export interface ApprovalRequest {
 
 export interface DecisionRequest {
   note: string
+  /** Required by backend when approving an INVOICE proposal; PNG base64 data URL. */
+  signature?: string
 }

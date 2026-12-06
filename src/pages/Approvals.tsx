@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
 import { Ban, Check, Eye, X } from "lucide-react"
 import { DataTable } from "@/components/DataTable"
+import { SignaturePad } from "@/components/SignaturePad"
 import { Button, Card, StatusChip } from "@/components/ui"
 import { useAsync } from "@/hooks/useApi"
 import { useAuth } from "@/hooks/useAuth"
@@ -113,8 +114,11 @@ export default function ApprovalsPage() {
   const [decision, setDecision] = useState<{
     id: string
     kind: "approve" | "reject"
+    entityType: ApprovalEntityType
+    operation: ApprovalOperation
   } | null>(null)
   const [note, setNote] = useState("")
+  const [signature, setSignature] = useState("")
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -133,11 +137,23 @@ export default function ApprovalsPage() {
   )
 
   const openDecision = (item: ApprovalRequest, kind: "approve" | "reject") => {
-    setDecision({ id: item.id, kind })
+    setDecision({
+      id: item.id,
+      kind,
+      entityType: item.entityType,
+      operation: item.operation,
+    })
     setNote("")
+    setSignature("")
     setActionError(null)
     setNotice(null)
   }
+
+  const requiresSignature = Boolean(
+    decision?.kind === "approve" &&
+      decision.entityType === "INVOICE" &&
+      decision.operation !== "DELETE",
+  )
 
   const submitDecision = async () => {
     if (!decision) return
@@ -145,11 +161,19 @@ export default function ApprovalsPage() {
       setActionError("Alasan penolakan wajib diisi.")
       return
     }
+    if (requiresSignature && !signature) {
+      setActionError("Tanda tangan wajib diisi saat approve invoice.")
+      return
+    }
     setBusy(true)
     setActionError(null)
     try {
       if (decision.kind === "approve") {
-        await approveApproval(decision.id, note.trim() || undefined)
+        await approveApproval(
+          decision.id,
+          note.trim() || undefined,
+          requiresSignature ? signature : undefined,
+        )
         setNotice("Proposal disetujui dan perubahan diterapkan.")
       } else {
         await rejectApproval(decision.id, note.trim())
@@ -357,7 +381,7 @@ export default function ApprovalsPage() {
             if (e.target === e.currentTarget && !busy) setDecision(null)
           }}
         >
-          <Card className="w-full max-w-md p-5">
+          <Card className="w-full max-w-lg p-5">
             <h2 className="text-lg font-semibold text-stone-900">
               {decision.kind === "approve"
                 ? "Setujui proposal"
@@ -379,6 +403,17 @@ export default function ApprovalsPage() {
                   : "Catatan (opsional)"
               }
             />
+            {requiresSignature ? (
+              <section className="mt-4 rounded-lg border border-stone-200 bg-stone-50 p-3">
+                <h3 className="text-sm font-semibold text-stone-800">
+                  Tanda tangan invoice
+                </h3>
+                <p className="mb-2 text-xs text-stone-500">
+                  Wajib diisi saat approve invoice. TTD disimpan ke invoice dan ikut PDF.
+                </p>
+                <SignaturePad key={decision.id} onChange={setSignature} />
+              </section>
+            ) : null}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
@@ -388,7 +423,10 @@ export default function ApprovalsPage() {
               >
                 Batal
               </button>
-              <Button onClick={() => void submitDecision()} disabled={busy}>
+              <Button
+                onClick={() => void submitDecision()}
+                disabled={busy || (requiresSignature && !signature)}
+              >
                 {busy
                   ? "Memproses..."
                   : decision.kind === "approve"

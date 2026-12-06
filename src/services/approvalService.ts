@@ -31,10 +31,13 @@ export async function getApprovalById(id: string): Promise<ApprovalRequest | nul
   }
 }
 
-export async function approveApproval(id: string, note?: string): Promise<ApprovalRequest> {
+export async function approveApproval(id: string, note?: string, signature?: string): Promise<ApprovalRequest> {
+  const body: DecisionRequest = { note: note ?? "" }
+  if (signature) body.signature = signature
+
   return apiPatch<ApprovalRequest>(
     `/approvals/${encodeURIComponent(id)}/approve`,
-    { note: note ?? "" } satisfies DecisionRequest,
+    body satisfies DecisionRequest,
   )
 }
 
