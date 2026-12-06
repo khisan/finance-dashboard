@@ -25,6 +25,15 @@ export async function apiGet<T>(path: string): Promise<T> {
   return unwrap<T>(response)
 }
 
+/** GET binary wrapper for PDF/download endpoints. */
+export async function apiGetBlob(path: string): Promise<Blob> {
+  const response = await api.get<Blob>(path, {
+    responseType: "blob",
+    headers: { Accept: "application/pdf" },
+  })
+  return response.data
+}
+
 /** POST wrapper for create flows — uses the same backend envelope as GET. */
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   const response = await api.post<ApiPayload<T>>(path, body)

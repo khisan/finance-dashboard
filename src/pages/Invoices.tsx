@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Download } from "lucide-react"
 import { Button } from "@/components/ui"
 import { CreateModal } from "@/components/CreateModal"
 import { RowActions } from "@/components/RowActions"
@@ -10,10 +11,13 @@ import { useCanWrite } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
 import {
   createInvoice,
+  downloadInvoicePdf,
   getInvoiceById,
   getInvoices,
+  saveInvoicePdf,
   updateInvoice,
 } from "@/services/invoiceService"
+import { getErrorMessage } from "@/services/http"
 import type { InvoiceListItem } from "@/types/invoice"
 import type { InvoiceStatus } from "@/types/enums"
 import { DataTable } from "@/components/DataTable"
@@ -35,8 +39,12 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
 export default function InvoicesPage() {
   const canWrite = useCanWrite()
   const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
+  const [editing, setEditing] = useState<{
+    id: string
+    values: Record<string, string>
+  } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const { setNotice, node: noticeNode } = useNotice()
   const { data, loading, error, refetch } = useAsync<InvoiceListItem[]>(
     "invoices",
@@ -50,7 +58,22 @@ export default function InvoicesPage() {
       if (!detail) throw new Error("Data faktur tidak ditemukan.")
       setEditing({ id, values: toFormValues(invoiceCreateFields, detail) })
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Gagal memuat data faktur.")
+      setEditError(
+        err instanceof Error ? err.message : "Gagal memuat data faktur.",
+      )
+    }
+  }
+
+  const downloadPdf = async (invoice: InvoiceListItem) => {
+    setEditError(null)
+    setDownloadingId(invoice.id)
+    try {
+      const blob = await downloadInvoicePdf(invoice.id)
+      saveInvoicePdf(blob, invoice.invoiceNumber)
+    } catch (err) {
+      setEditError(getErrorMessage(err))
+    } finally {
+      setDownloadingId(null)
     }
   }
 
@@ -74,8 +97,7 @@ export default function InvoicesPage() {
     {
       key: "dueDate",
       header: "Jatuh Tempo",
-      render: (r) =>
-        formatDate((r as { dueDate: string | null }).dueDate),
+      render: (r) => formatDate((r as { dueDate: string | null }).dueDate),
     },
     {
       key: "status",
@@ -112,12 +134,28 @@ export default function InvoicesPage() {
         emptyMessage="Belum ada faktur. Tambah pinjaman dulu, lalu buat fakturnya."
         title="Faktur Tagihan"
         subtitle="Data invoice / faktur tagihan"
-        action={canWrite ? <Button onClick={() => setOpen(true)}>+ Tambah Faktur</Button> : undefined}
+        action={
+          canWrite ? (
+            <Button onClick={() => setOpen(true)}>+ Tambah Faktur</Button>
+          ) : undefined
+        }
         rowActions={(r) => (
-          <RowActions
-            detailPath={`/invoices/${encodeURIComponent(r.id)}`}
-            onEdit={() => void openEdit(r.id)}
-          />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void downloadPdf(r)}
+              disabled={downloadingId === r.id}
+              aria-label="Download PDF"
+              title="Download PDF"
+              className="cursor-pointer rounded-lg border-0 bg-blue-600 p-1.5 text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-4.5 w-4.5" />
+            </button>
+            <RowActions
+              detailPath={`/invoices/${encodeURIComponent(r.id)}`}
+              onEdit={() => void openEdit(r.id)}
+            />
+          </div>
         )}
       />
       {canWrite && open && (
@@ -141,7 +179,10 @@ export default function InvoicesPage() {
           initialValues={editing.values}
           submitLabel="Simpan Perubahan"
           onSubmit={(payload) =>
-            updateInvoice(editing.id, payload as unknown as Parameters<typeof updateInvoice>[1])
+            updateInvoice(
+              editing.id,
+              payload as unknown as Parameters<typeof updateInvoice>[1],
+            )
           }
           onSuccess={(result) => {
             setEditing(null)

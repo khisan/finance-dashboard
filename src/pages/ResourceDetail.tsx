@@ -27,12 +27,18 @@ import {
   updateCollateral,
 } from "@/services/collateralService"
 import { getGuarantorById, updateGuarantor } from "@/services/guarantorService"
-import { getInvoiceById, updateInvoice } from "@/services/invoiceService"
+import {
+  downloadInvoicePdf,
+  getInvoiceById,
+  saveInvoicePdf,
+  updateInvoice,
+} from "@/services/invoiceService"
 import {
   getDisbursementById,
   updateDisbursement,
 } from "@/services/disbursementService"
 import { getUserByEmail } from "@/services/userService"
+import { getErrorMessage } from "@/services/http"
 import type { CollateralType } from "@/types/enums"
 import type { ApprovalEntityType } from "@/types/approval"
 
@@ -254,6 +260,8 @@ export default function ResourceDetail({ resource }: { resource: string }) {
   const navigate = useNavigate()
   const canWrite = useCanWrite()
   const [editing, setEditing] = useState(false)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
+  const [pdfError, setPdfError] = useState<string | null>(null)
   const config = configs[resource]
 
   const fetchDetail = useCallback(() => {
@@ -265,6 +273,24 @@ export default function ResourceDetail({ resource }: { resource: string }) {
     `detail-${resource}-${id}`,
     fetchDetail,
   )
+
+  const downloadInvoice = async (record: DetailRecord) => {
+    setPdfError(null)
+    setDownloadingPdf(true)
+    try {
+      const blob = await downloadInvoicePdf(id)
+      saveInvoicePdf(
+        blob,
+        typeof record.invoiceNumber === "string"
+          ? record.invoiceNumber
+          : undefined,
+      )
+    } catch (err) {
+      setPdfError(getErrorMessage(err))
+    } finally {
+      setDownloadingPdf(false)
+    }
+  }
 
   if (!config) {
     return (
@@ -281,6 +307,11 @@ export default function ResourceDetail({ resource }: { resource: string }) {
 
   return (
     <>
+      {pdfError ? (
+        <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {pdfError}
+        </p>
+      ) : null}
       <DetailView
         title={`Detail ${config.label}`}
         subtitle={record ? config.recordLabel(record) : id}
@@ -303,6 +334,16 @@ export default function ResourceDetail({ resource }: { resource: string }) {
             >
               Kembali
             </button>
+            {resource === "invoices" && record ? (
+              <Button
+                type="button"
+                className="cursor-pointer rounded-lg border-0 bg-green-600 p-1.5 text-white hover:bg-green-500 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => void downloadInvoice(record)}
+                disabled={downloadingPdf}
+              >
+                {downloadingPdf ? "Menyiapkan PDF..." : "Download PDF"}
+              </Button>
+            ) : null}
             {canWrite && config.canEdit && record ? (
               <Button type="button" onClick={() => setEditing(true)}>
                 Edit
