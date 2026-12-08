@@ -177,25 +177,27 @@ export default function AuditTrailPage() {
 
       <Card className="mb-4 p-3">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-xs font-semibold text-stone-600">
-            Jenis data
-            <select
-              value={entityType}
-              onChange={(e) =>
-                setEntityType(e.target.value as ApprovalEntityType | "")
-              }
-              className="mt-1 block rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-800"
-            >
-              <option value="">Semua</option>
-              {(Object.keys(ENTITY_LABEL) as ApprovalEntityType[]).map(
-                (key) => (
-                  <option key={key} value={key}>
-                    {ENTITY_LABEL[key]}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
+          {!entityId ? (
+            <label className="text-xs font-semibold text-stone-600">
+              Jenis data
+              <select
+                value={entityType}
+                onChange={(e) =>
+                  setEntityType(e.target.value as ApprovalEntityType | "")
+                }
+                className="mt-1 block rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-800"
+              >
+                <option value="">Semua</option>
+                {(Object.keys(ENTITY_LABEL) as ApprovalEntityType[]).map(
+                  (key) => (
+                    <option key={key} value={key}>
+                      {ENTITY_LABEL[key]}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          ) : null}
           <label className="text-xs font-semibold text-stone-600">
             Aksi
             <select
