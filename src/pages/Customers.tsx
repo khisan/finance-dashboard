@@ -4,7 +4,7 @@ import { CreateModal } from "@/components/CreateModal"
 import { RowActions } from "@/components/RowActions"
 import { customerCreateFields } from "@/forms/createFields"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanManageMasterData } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
 import { toFormValues } from "@/lib/formValues"
 import {
@@ -21,7 +21,9 @@ import { DataTable } from "@/components/DataTable"
 type CustomerRow = CustomerListItem & { loanNumber: string }
 
 export default function CustomersPage() {
-  const canWrite = useCanWrite()
+  const canWrite = useCanManageMasterData()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -116,7 +118,7 @@ export default function CustomersPage() {
         subtitle="Data nasabah / borrower"
         action={canWrite ? <Button onClick={() => setOpen(true)}>+ Tambah Nasabah</Button> : undefined}
         rowActions={(r) => (
-          <RowActions
+          <RowActions canEdit={canWrite}
             detailPath={`/customers/${encodeURIComponent(r.id)}`}
             onEdit={() => void openEdit(r.id)}
           />
@@ -147,7 +149,7 @@ export default function CustomersPage() {
           }
           onSuccess={(result) => {
             setEditing(null)
-            setNotice(proposalNotice(result))
+            setNotice(isAdmin ? "Perubahan berhasil disimpan." : proposalNotice(result))
             refetch()
           }}
           onClose={() => setEditing(null)}

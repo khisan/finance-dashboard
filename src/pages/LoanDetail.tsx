@@ -4,12 +4,12 @@ import { Button, StatusChip } from "@/components/ui"
 import { AuditTrailCard } from "@/components/AuditTrailCard"
 import { CreateModal } from "@/components/CreateModal"
 import { DetailView, type DetailSection } from "@/components/DetailView"
-import { loanCreateFields } from "@/forms/createFields"
+import { loanCreateFields, loanEditFields } from "@/forms/createFields"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
 import { date, f, money, str, TYPE_LABEL } from "@/lib/detailFields"
 import { toFormValues } from "@/lib/formValues"
-import { getLoanDetail, updateLoan } from "@/services/loanService"
+import { adminUpdateLoanStatus, getLoanDetail, updateLoan } from "@/services/loanService"
 import type { CollateralType } from "@/types/enums"
 import type { LoanDetail as LoanDetailData } from "@/types/loan"
 
@@ -118,8 +118,12 @@ function loanSections(loan: LoanDetailData): DetailSection[] {
 export default function LoanDetail() {
   const { id = "" } = useParams()
   const navigate = useNavigate()
-  const canWrite = useCanWrite()
+  const { user } = useAuth()
+  const canWrite = useCanCrudCreditFinance()
+  const isAdmin = user?.role === "admin"
   const [editing, setEditing] = useState(false)
+  const [statusSaving, setStatusSaving] = useState(false)
+  const [statusError, setStatusError] = useState<string | null>(null)
 
   const fetchDetail = useCallback(() => getLoanDetail(id), [id])
   const { data, loading, error, refetch } = useAsync<LoanDetailData | null>(
@@ -129,6 +133,20 @@ export default function LoanDetail() {
 
   const record = data ?? undefined
   const detailError = error ?? (data === null ? "Data tidak ditemukan." : null)
+
+  const onAdminStatusChange = async (status: LoanDetailData["status"]) => {
+    if (!record) return
+    setStatusError(null)
+    setStatusSaving(true)
+    try {
+      await adminUpdateLoanStatus(id, status)
+      await refetch()
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : "Gagal mengubah status pinjaman.")
+    } finally {
+      setStatusSaving(false)
+    }
+  }
 
   return (
     <>
@@ -148,6 +166,30 @@ export default function LoanDetail() {
                 f("Suku Bunga", `${str(record.interestRate)}%`),
                 f("Tenor", `${str(record.tenorMonths)} bulan`),
                 f("Status", <StatusChip status={str(record.status)} />),
+                ...(isAdmin
+                  ? [
+                      f(
+                        "Ubah Status (Admin)",
+                        <div className="space-y-2">
+                          <select
+                            className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
+                            value={record.status}
+                            disabled={statusSaving}
+                            onChange={(e) => void onAdminStatusChange(e.target.value as LoanDetailData["status"])}
+                          >
+                            <option value="PENDING">PENDING</option>
+                            <option value="APPROVED">APPROVED</option>
+                            <option value="REJECTED">REJECTED</option>
+                            <option value="DISBURSED">DISBURSED</option>
+                            <option value="PAID">PAID</option>
+                          </select>
+                          <p className="text-xs text-stone-500">Khusus admin: ubah status langsung (tanpa approval).</p>
+                          {statusError ? <p className="text-xs text-red-600">{statusError}</p> : null}
+                        </div>,
+                        true,
+                      ),
+                    ]
+                  : []),
                 f("Dibuat", date(record.createdAt)),
               ]
             : []
@@ -178,9 +220,11 @@ export default function LoanDetail() {
       {canWrite && editing && record ? (
         <CreateModal
           title="Edit Pinjaman"
-          subtitle="Perubahan menjadi proposal; diterapkan setelah disetujui finance/admin."
-          fields={loanCreateFields}
-          initialValues={toFormValues(loanCreateFields, record)}
+          subtitle={isAdmin
+            ? "Admin: perubahan langsung disimpan (tanpa approval)."
+            : "Perubahan menjadi proposal; diterapkan setelah disetujui finance/admin."}
+          fields={isAdmin ? loanEditFields : loanCreateFields}
+          initialValues={toFormValues(isAdmin ? loanEditFields : loanCreateFields, record)}
           submitLabel="Simpan Perubahan"
           onSubmit={(payload) =>
             updateLoan(

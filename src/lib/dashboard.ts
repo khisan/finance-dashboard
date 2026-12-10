@@ -1,9 +1,10 @@
 import type { Loan } from "@/types/loan"
+import type { CollateralListItem } from "@/types/collateral"
 
-/** Shape used by this dashboard view (dummy data + newly created loans). */
+/** Shape used by this dashboard view (real API data). */
 export interface DashboardLoan {
   id: string
-  /** UUID from backend; dummy rows don't have one. */
+  /** UUID from backend. */
   backendId?: string
   borrowerName: string
   loanAmount: number
@@ -91,8 +92,11 @@ export const getStatusBadge = (status: string): string => {
   }
 }
 
-/** Map a freshly created loan (backend response) into a dashboard row. */
-export function toDashboardLoan(loan: Loan): DashboardLoan {
+export function toDashboardLoan(
+  loan: Loan,
+  collaterals: CollateralListItem[] = [],
+): DashboardLoan {
+  const collateral = collaterals[0]
   return {
     id: loan.loanNumber || loan.id,
     backendId: loan.id,
@@ -102,11 +106,18 @@ export function toDashboardLoan(loan: Loan): DashboardLoan {
     interestRate: loan.interestRate,
     status: loan.status,
     disbursementDate: "-",
-    collateral: {
-      id: "-",
-      type: "Belum didaftarkan",
-      estimatedValue: 0,
-      documentNo: "-",
-    },
+    collateral: collateral
+      ? {
+          id: collateral.collateralNumber || collateral.id,
+          type: collateral.type,
+          estimatedValue: Number(collateral.marketValue || 0),
+          documentNo: collateral.documentNumber || "-",
+        }
+      : {
+          id: "-",
+          type: "Belum didaftarkan",
+          estimatedValue: 0,
+          documentNo: "-",
+        },
   }
 }

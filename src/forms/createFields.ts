@@ -98,6 +98,26 @@ export const loanCreateFields: FormField[] = [
   },
 ]
 
+export const loanStatusOptions: SelectOption[] = [
+  { value: "PENDING", label: "PENDING" },
+  { value: "APPROVED", label: "APPROVED" },
+  { value: "REJECTED", label: "REJECTED" },
+  { value: "DISBURSED", label: "DISBURSED" },
+  { value: "PAID", label: "PAID" },
+]
+
+export const loanEditFields: FormField[] = [
+  ...loanCreateFields,
+  {
+    name: "status",
+    label: "Status (Admin)",
+    type: "select",
+    required: true,
+    options: loanStatusOptions,
+    hint: "Khusus admin: status diubah langsung (tanpa approval).",
+  },
+]
+
 export const collateralCreateFields: FormField[] = [
   loanIdField,
   {

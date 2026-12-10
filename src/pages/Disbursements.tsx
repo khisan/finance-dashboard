@@ -6,7 +6,7 @@ import { disbursementCreateFields } from "@/forms/createFields"
 import { formatDate, formatIDR } from "@/lib/format"
 import { toFormValues } from "@/lib/formValues"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
 import {
   createDisbursement,
@@ -33,7 +33,9 @@ const STATUS_CLASS: Record<DisbursementStatus, string> = {
 }
 
 export default function DisbursementsPage() {
-  const canWrite = useCanWrite()
+  const canWrite = useCanCrudCreditFinance()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -115,7 +117,7 @@ export default function DisbursementsPage() {
         subtitle="Data disbursement / pencairan pinjaman"
         action={canWrite ? <Button onClick={() => setOpen(true)}>+ Tambah Pencairan</Button> : undefined}
         rowActions={(r) => (
-          <RowActions
+          <RowActions canEdit={canWrite}
             detailPath={`/disbursements/${encodeURIComponent(r.id)}`}
             onEdit={() => void openEdit(r.id)}
           />
@@ -146,7 +148,7 @@ export default function DisbursementsPage() {
           }
           onSuccess={(result) => {
             setEditing(null)
-            setNotice(proposalNotice(result))
+            setNotice(isAdmin ? "Perubahan berhasil disimpan." : proposalNotice(result))
             refetch()
           }}
           onClose={() => setEditing(null)}

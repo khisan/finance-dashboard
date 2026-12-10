@@ -9,7 +9,7 @@ import {
   type DetailSection,
 } from "@/components/DetailView"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useCanManageMasterData, useCanCrudCreditFinance, useCanManageUsers } from "@/hooks/useAuth"
 import { date, f, money, str, TYPE_LABEL } from "@/lib/detailFields"
 import { loanLabel } from "@/lib/format"
 import { toFormValues } from "@/lib/formValues"
@@ -258,11 +258,17 @@ const configs: Record<string, ResourceConfig> = {
 export default function ResourceDetail({ resource }: { resource: string }) {
   const { id = "" } = useParams()
   const navigate = useNavigate()
-  const canWrite = useCanWrite()
+  const canManageMasterData = useCanManageMasterData()
+  const canCrudCreditFinance = useCanCrudCreditFinance()
+  const canManageUsers = useCanManageUsers()
   const [editing, setEditing] = useState(false)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
   const [pdfError, setPdfError] = useState<string | null>(null)
   const config = configs[resource]
+  const canWrite =
+    resource === "customers" ? canManageMasterData
+    : resource === "users" ? canManageUsers
+    : canCrudCreditFinance
 
   const fetchDetail = useCallback(() => {
     if (!config) return Promise.resolve(null)

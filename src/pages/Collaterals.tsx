@@ -4,7 +4,7 @@ import { CreateModal } from "@/components/CreateModal"
 import { RowActions } from "@/components/RowActions"
 import { collateralCreateFields } from "@/forms/createFields"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
 import { formatIDR } from "@/lib/format"
 import { toFormValues } from "@/lib/formValues"
@@ -27,7 +27,9 @@ const TYPE_LABEL: Record<CollateralType, string> = {
 }
 
 export default function CollateralsPage() {
-  const canWrite = useCanWrite()
+  const canWrite = useCanCrudCreditFinance()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -106,7 +108,7 @@ export default function CollateralsPage() {
         subtitle="Data collateral / agunan pinjaman"
         action={canWrite ? <Button onClick={() => setOpen(true)}>+ Tambah Agunan</Button> : undefined}
         rowActions={(r) => (
-          <RowActions
+          <RowActions canEdit={canWrite}
             detailPath={`/collaterals/${encodeURIComponent(r.id)}`}
             onEdit={() => void openEdit(r.id)}
           />
@@ -136,7 +138,7 @@ export default function CollateralsPage() {
           }
           onSuccess={(result) => {
             setEditing(null)
-            setNotice(proposalNotice(result))
+            setNotice(isAdmin ? "Perubahan berhasil disimpan." : proposalNotice(result))
             refetch()
           }}
           onClose={() => setEditing(null)}

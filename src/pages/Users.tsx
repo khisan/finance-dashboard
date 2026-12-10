@@ -5,13 +5,13 @@ import { Button } from "@/components/ui"
 import { CreateModal } from "@/components/CreateModal"
 import { userCreateFields, userEditFields } from "@/forms/createFields"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useCanManageUsers } from "@/hooks/useAuth"
 import { toFormValues } from "@/lib/formValues"
 import { createUser, getUsers, updateUser } from "@/services/userService"
 import type { User } from "@/types/user"
 
 export default function UsersPage() {
-  const canWrite = useCanWrite()
+  const canWrite = useCanManageUsers()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -56,7 +56,7 @@ export default function UsersPage() {
         subtitle="Kelola pengguna — klik ikon mata untuk detail atau pensil untuk edit"
         action={canWrite ? <Button onClick={() => setOpen(true)}>+ Tambah User</Button> : undefined}
         rowActions={(r) => (
-          <RowActions
+          <RowActions canEdit={canWrite}
             detailPath={`/users/${encodeURIComponent(r.email)}`}
             onEdit={() => openEdit(r)}
           />

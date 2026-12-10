@@ -1,5 +1,4 @@
 import { Eye, Pencil } from "lucide-react"
-import { useCanWrite } from "@/hooks/useAuth"
 
 /** Compact detail/edit buttons used as the last column of resource tables. */
 export function RowActions({
@@ -7,13 +6,14 @@ export function RowActions({
   onEdit,
   editDisabled,
   editTitle,
+  canEdit = false,
 }: {
   detailPath: string
   onEdit: () => void
   editDisabled?: boolean
   editTitle?: string
+  canEdit?: boolean
 }) {
-  const canWrite = useCanWrite()
 
   return (
     <>
@@ -26,7 +26,7 @@ export function RowActions({
       >
         <Eye className="h-4.5 w-4.5" />
       </a>
-      {canWrite ? (
+      {canEdit ? (
         <button
           type="button"
           onClick={onEdit}

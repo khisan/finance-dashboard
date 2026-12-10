@@ -2,18 +2,20 @@ import { useState } from "react"
 import { Button, StatusChip } from "@/components/ui"
 import { CreateModal } from "@/components/CreateModal"
 import { RowActions } from "@/components/RowActions"
-import { loanCreateFields } from "@/forms/createFields"
+import { loanCreateFields, loanEditFields } from "@/forms/createFields"
 import { formatDate, formatIDR } from "@/lib/format"
 import { toFormValues } from "@/lib/formValues"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
-import { createLoan, getLoanById, getLoans, updateLoan } from "@/services/loanService"
+import { adminUpdateLoanStatus, createLoan, getLoanById, getLoans, updateLoan } from "@/services/loanService"
 import type { LoanListItem } from "@/types/loan"
 import { DataTable } from "@/components/DataTable"
 
 export default function LoansPage() {
-  const canWrite = useCanWrite()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
+  const canWrite = useCanCrudCreditFinance()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
@@ -28,7 +30,7 @@ export default function LoansPage() {
     try {
       const detail = await getLoanById(id)
       if (!detail) throw new Error("Data pinjaman tidak ditemukan.")
-      setEditing({ id, values: toFormValues(loanCreateFields, detail) })
+      setEditing({ id, values: toFormValues(isAdmin ? loanEditFields : loanCreateFields, detail) })
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "Gagal memuat data pinjaman.")
     }
@@ -88,7 +90,7 @@ export default function LoansPage() {
           ) : undefined
         }
         rowActions={(r) => (
-          <RowActions
+          <RowActions canEdit={canWrite}
             detailPath={`/loans/${encodeURIComponent(r.id)}`}
             onEdit={() => void openEdit(r.id)}
           />
@@ -110,16 +112,19 @@ export default function LoansPage() {
       {canWrite && editing && (
         <CreateModal
           title="Edit Pinjaman"
-          subtitle="Status tidak bisa diubah lewat form ini; perubahan menunggu approval."
-          fields={loanCreateFields}
+          subtitle={isAdmin
+            ? "Admin: perubahan langsung disimpan (tanpa approval)."
+            : "Status tidak bisa diubah lewat form ini; perubahan menunggu approval."}
+          fields={isAdmin ? loanEditFields : loanCreateFields}
           initialValues={editing.values}
           submitLabel="Simpan Perubahan"
-          onSubmit={(payload) =>
-            updateLoan(editing.id, payload as unknown as Parameters<typeof updateLoan>[1])
-          }
-          onSuccess={(result) => {
+          onSubmit={async (payload) => {
+            const result = await updateLoan(editing.id, payload as unknown as Parameters<typeof updateLoan>[1])
+            setNotice(isAdmin ? "Pinjaman berhasil diperbarui." : proposalNotice(result))
+            return result
+          }}
+          onSuccess={() => {
             setEditing(null)
-            setNotice(proposalNotice(result))
             refetch()
           }}
           onClose={() => setEditing(null)}

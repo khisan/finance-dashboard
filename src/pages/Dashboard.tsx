@@ -1,34 +1,74 @@
-import { useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { LoanDetailModal } from "@/components/dashboard/LoanDetailModal"
 import { LoanList } from "@/components/dashboard/LoanList"
 import { LoanPanel } from "@/components/dashboard/LoanPanel"
 import { MetricCards } from "@/components/dashboard/MetricCards"
 import { CreateModal } from "@/components/CreateModal"
-import { loanCreateFields } from "@/forms/createFields"
-import { useCanWrite } from "@/hooks/useAuth"
-import {
-  initialLoans,
-  type DashboardLoan,
-} from "@/lib/dashboard"
-import { createLoan } from "@/services/loanService"
+import { disbursementCreateFields, loanCreateFields } from "@/forms/createFields"
+import { useAsync } from "@/hooks/useApi"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
+import { toDashboardLoan, type DashboardLoan } from "@/lib/dashboard"
+import { getCollaterals } from "@/services/collateralService"
+import { createDisbursement } from "@/services/disbursementService"
+import { createLoan, getLoans } from "@/services/loanService"
+import type { CollateralListItem } from "@/types/collateral"
+import type { LoanListItem } from "@/types/loan"
 import type { ApprovalRequest } from "@/types/approval"
 
-/** Operation overview: static metrics + dummy loans + newly created loans. */
+/** Operation overview: real loan data from API. */
 export const Dashboard = () => {
-  const canWrite = useCanWrite()
-  const [loans, setLoans] = useState<DashboardLoan[]>(initialLoans)
-  const [selectedLoan, setSelectedLoan] = useState<DashboardLoan>(
-    initialLoans[0],
-  )
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
+  const canWrite = useCanCrudCreditFinance()
   const [open, setOpen] = useState(false)
   const [detailLoan, setDetailLoan] = useState<DashboardLoan | null>(null)
+  const [disburseLoanTarget, setDisburseLoanTarget] = useState<DashboardLoan | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const { data, loading, error, refetch } = useAsync<LoanListItem[]>(
+    "dashboard-loans",
+    getLoans,
+  )
+  const fetchCollaterals = useCallback(() => getCollaterals(), [])
+  const { data: collateralData, refetch: refetchCollaterals } =
+    useAsync<CollateralListItem[]>("dashboard-collaterals", fetchCollaterals)
+
+  const collateralsByLoanId = useMemo(() => {
+    const map = new Map<string, CollateralListItem[]>()
+    for (const c of collateralData ?? []) {
+      const list = map.get(c.loanId) ?? []
+      list.push(c)
+      map.set(c.loanId, list)
+    }
+    return map
+  }, [collateralData])
+
+  const loans = useMemo(
+    () => (data ?? []).map((loan) => toDashboardLoan(loan, collateralsByLoanId.get(loan.id) ?? [])),
+    [data, collateralsByLoanId],
+  )
+
+  useEffect(() => {
+    if (loans.length === 0) {
+      setSelectedId(null)
+      return
+    }
+    if (!selectedId || !loans.some((l) => l.id === selectedId)) {
+      setSelectedId(loans[0].id)
+    }
+  }, [loans, selectedId])
+
+  const selectedLoan =
+    loans.find((l) => l.id === selectedId) ?? loans[0] ?? null
 
   const handleCreated = (proposal: ApprovalRequest) => {
     // Data is only written after approval, so don't add it to the local list yet.
     setNotice(
       `Proposal ${proposal.businessNumber ?? proposal.id} dikirim. Pinjaman akan muncul setelah disetujui finance/admin.`,
     )
+    refetch()
+    refetchCollaterals()
   }
 
   return (
@@ -69,17 +109,42 @@ export const Dashboard = () => {
         </div>
       ) : null}
 
-      <MetricCards />
+      {error ? (
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>Gagal memuat data: {error}</span>
+          <button
+            type="button"
+            onClick={refetch}
+            className="cursor-pointer font-semibold hover:underline"
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : null}
+
+      <MetricCards loans={loans} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <LoanList
           loans={loans}
-          selectedId={selectedLoan.id}
-          onSelect={setSelectedLoan}
+          selectedId={selectedLoan?.id ?? ""}
+          loading={loading}
+          onSelect={(loan) => setSelectedId(loan.id)}
           onViewDetail={setDetailLoan}
         />
         <div className="space-y-6">
-          <LoanPanel loan={selectedLoan} />
+          {selectedLoan ? (
+            <LoanPanel
+              loan={selectedLoan}
+              onNotice={setNotice}
+              onActionDone={() => { refetch(); refetchCollaterals(); }}
+              onDisburse={(loan) => setDisburseLoanTarget(loan)}
+            />
+          ) : (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
+              {loading ? "Memuat pinjaman..." : "Belum ada data pinjaman."}
+            </div>
+          )}
         </div>
       </div>
 
@@ -91,6 +156,46 @@ export const Dashboard = () => {
           onSubmit={createLoan}
           onSuccess={handleCreated}
           onClose={() => setOpen(false)}
+        />
+      ) : null}
+
+      {canWrite && disburseLoanTarget?.backendId ? (
+        <CreateModal
+          title="Proses Pencairan"
+          subtitle={`Buat proposal pencairan untuk ${disburseLoanTarget.id}. Setelah disetujui finance/admin, data masuk ke tabel Pencairan dan status pinjaman menjadi DISBURSED.`}
+          fields={disbursementCreateFields.map((f) =>
+            f.name === "loanId"
+              ? {
+                  ...f,
+                  type: "select" as const,
+                  options: [
+                    {
+                      value: disburseLoanTarget.backendId!,
+                      label: `${disburseLoanTarget.id} — ${disburseLoanTarget.borrowerName}`,
+                    },
+                  ],
+                  defaultValue: disburseLoanTarget.backendId!,
+                }
+              : f.name === "amount"
+                ? { ...f, defaultValue: disburseLoanTarget.loanAmount }
+                : f,
+          )}
+          initialValues={{
+            loanId: disburseLoanTarget.backendId,
+            amount: disburseLoanTarget.loanAmount,
+          }}
+          onSubmit={createDisbursement}
+          onSuccess={(result: any) => {
+            const isProposal = !!result?.status && !!result?.operation
+            const msg = isProposal
+              ? `Proposal pencairan ${result?.businessNumber ?? result?.id ?? ""} dikirim. Setelah disetujui, data masuk tabel Pencairan dan loan menjadi DISBURSED.`
+              : `Pencairan ${result?.disbursementNumber ?? result?.businessNumber ?? ""} berhasil dibuat. Loan menjadi DISBURSED.`
+            setNotice(msg)
+            setDisburseLoanTarget(null)
+            refetch()
+            refetchCollaterals()
+          }}
+          onClose={() => setDisburseLoanTarget(null)}
         />
       ) : null}
 

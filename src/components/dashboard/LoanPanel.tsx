@@ -1,8 +1,78 @@
-import { useCanWrite } from "@/hooks/useAuth"
+import { useState } from "react"
+import { useAuth } from "@/hooks/useAuth"
 import { formatRupiah, type DashboardLoan } from "@/lib/dashboard"
+import { adminUpdateLoanStatus } from "@/services/loanService"
 
-export function LoanPanel({ loan }: { loan: DashboardLoan }) {
-  const canWrite = useCanWrite()
+export function LoanPanel({
+  loan,
+  onNotice,
+  onActionDone,
+  onDisburse,
+}: {
+  loan: DashboardLoan
+  onNotice?: (msg: string) => void
+  onActionDone?: () => void
+  onDisburse?: (loan: DashboardLoan) => void
+}) {
+  const { user } = useAuth()
+  // Dashboard actions:
+  // - Approve/Reject: admin & finance (langsung ubah status loan).
+  // - Disburse/Settle: admin, finance, staff (operasional).
+  // - Staff/user tidak dapat approve/reject.
+  const canDecide = user?.role === "admin" || user?.role === "finance"
+  const canProcess = user?.role === "admin" || user?.role === "staff" || user?.role === "finance"
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const canSettle = loan.status === "ACTIVE" || loan.status === "DISBURSED"
+
+  const runStatus = async (
+    action: "approve" | "reject",
+    status: "APPROVED" | "REJECTED",
+    successMsg: string,
+  ) => {
+    if (!loan.backendId) {
+      onNotice?.("Data demo tidak bisa diproses. Gunakan menu Pinjaman untuk data real.")
+      return
+    }
+    setBusy(action)
+    try {
+      await adminUpdateLoanStatus(loan.backendId, status)
+      onNotice?.(successMsg)
+      onActionDone?.()
+    } catch (e) {
+      onNotice?.(e instanceof Error ? e.message : "Gagal mengubah status pinjaman.")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleApprove = () =>
+    runStatus("approve", "APPROVED", `Pinjaman ${loan.id} berhasil di-approve.`)
+  const handleReject = () =>
+    runStatus("reject", "REJECTED", `Pinjaman ${loan.id} berhasil di-reject.`)
+  const handleSettle = async () => {
+    if (!loan.backendId) {
+      onNotice?.("Data demo tidak bisa diproses. Gunakan menu Pinjaman untuk data real.")
+      return
+    }
+    setBusy("settle")
+    try {
+      // admin/finance can settle directly; staff uses proposal flow
+      if (user?.role === "admin" || user?.role === "finance") {
+        await adminUpdateLoanStatus(loan.backendId, "PAID")
+        onNotice?.(`Pinjaman ${loan.id} berhasil ditandai lunas.`)
+      } else {
+        const { settleLoan } = await import("@/services/loanService")
+        const res = await settleLoan(loan.backendId)
+        onNotice?.(`Proposal pelunasan ${res.businessNumber ?? res.id} dikirim. Status berubah setelah disetujui finance/admin.`)
+      }
+      onActionDone?.()
+    } catch (e) {
+      onNotice?.(e instanceof Error ? e.message : "Gagal memproses pelunasan.")
+    } finally {
+      setBusy(null)
+    }
+  }
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -50,23 +120,54 @@ export function LoanPanel({ loan }: { loan: DashboardLoan }) {
         </div>
       </div>
 
-      {/* Ations: Disbursement & Settlement (read-only for finance) */}
+      {/* Actions */}
       <div className="mt-6 space-y-2">
-        {canWrite && loan.status === "PENDING" ? (
-          <button className="cursor-pointer w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors">
+        {canDecide && loan.status === "PENDING" ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleApprove}
+              className="cursor-pointer rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+            >
+              {busy === "approve" ? "Mengajukan..." : "Approve"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleReject}
+              className="cursor-pointer rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50"
+            >
+              {busy === "reject" ? "Mengajukan..." : "Reject"}
+            </button>
+          </div>
+        ) : null}
+
+        {canProcess && loan.status === "APPROVED" ? (
+          <button
+            type="button"
+            disabled={busy !== null || !loan.backendId}
+            onClick={() => onDisburse?.(loan)}
+            className="cursor-pointer w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+          >
             Process Disbursement
           </button>
         ) : null}
 
-        {canWrite && loan.status === "ACTIVE" ? (
-          <button className="cursor-pointer w-full rounded-xl bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700 transition-colors">
-            Process Settlement (Pelunasan)
+        {canProcess && canSettle ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={handleSettle}
+            className="cursor-pointer w-full rounded-xl bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700 transition-colors disabled:opacity-50"
+          >
+            {busy === "settle" ? "Mengajukan..." : "Process Settlement (Pelunasan)"}
           </button>
         ) : null}
 
-        {loan.status === "SETTLED" && (
+        {(loan.status === "SETTLED" || loan.status === "PAID") && (
           <div className="rounded-xl bg-purple-50 p-3 text-center text-xs font-medium text-purple-700 border border-purple-100">
-            Loan ini telah LUNAS pada {loan.settlementDate}
+            Loan ini telah LUNAS{loan.settlementDate ? ` pada ${loan.settlementDate}` : ""}
           </div>
         )}
       </div>

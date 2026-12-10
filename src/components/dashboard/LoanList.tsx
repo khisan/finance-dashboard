@@ -7,6 +7,7 @@ import {
 interface LoanListProps {
   loans: DashboardLoan[]
   selectedId: string
+  loading?: boolean
   onSelect: (loan: DashboardLoan) => void
   onViewDetail: (loan: DashboardLoan) => void
 }
@@ -14,6 +15,7 @@ interface LoanListProps {
 export function LoanList({
   loans,
   selectedId,
+  loading,
   onSelect,
   onViewDetail,
 }: LoanListProps) {
@@ -37,46 +39,56 @@ export function LoanList({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loans.map((loan) => (
-              <tr
-                key={loan.id}
-                onClick={() => onSelect(loan)}
-                className={`cursor-pointer transition-colors ${selectedId === loan.id ? "bg-blue-50/80" : "hover:bg-slate-50"}`}
-              >
-                <td className="py-4">
-                  <p className="font-semibold text-slate-900">{loan.id}</p>
-                  <p className="text-xs text-slate-500">{loan.borrowerName}</p>
-                </td>
-                <td className="py-4">
-                  <p className="font-medium text-slate-900">
-                    {formatRupiah(loan.loanAmount)}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {loan.tenorMonths} Bunga: {loan.interestRate}%
-                  </p>
-                </td>
-                <td className="py-4">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadge(loan.status)}`}
-                  >
-                    {loan.status}
-                  </span>
-                </td>
-                <td className="py-4">
-                  <button
-                    type="button"
-                    data-action="view-detail"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onViewDetail(loan)
-                    }}
-                    className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
-                  >
-                    View Detail →
-                  </button>
-                </td>
+            {loading ? (
+              <tr>
+                <td colSpan={4} className="py-8 text-sm text-slate-400">Memuat data pinjaman...</td>
               </tr>
-            ))}
+            ) : loans.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="py-8 text-sm text-slate-400">Belum ada data pinjaman.</td>
+              </tr>
+            ) : (
+              loans.map((loan) => (
+                <tr
+                  key={loan.id}
+                  onClick={() => onSelect(loan)}
+                  className={`cursor-pointer transition-colors ${selectedId === loan.id ? "bg-blue-50/80" : "hover:bg-slate-50"}`}
+                >
+                  <td className="py-4">
+                    <p className="font-semibold text-slate-900">{loan.id}</p>
+                    <p className="text-xs text-slate-500">{loan.borrowerName}</p>
+                  </td>
+                  <td className="py-4">
+                    <p className="font-medium text-slate-900">
+                      {formatRupiah(loan.loanAmount)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {loan.tenorMonths} Bunga: {loan.interestRate}%
+                    </p>
+                  </td>
+                  <td className="py-4">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadge(loan.status)}`}
+                    >
+                      {loan.status}
+                    </span>
+                  </td>
+                  <td className="py-4">
+                    <button
+                      type="button"
+                      data-action="view-detail"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onViewDetail(loan)
+                      }}
+                      className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      View Detail →
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

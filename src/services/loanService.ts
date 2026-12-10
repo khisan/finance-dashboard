@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from "./http"
+import { apiGet, apiPatch, apiPost, apiPut } from "./http"
 import { getCustomerById } from "./customerService"
 import { getCollateralsByLoanId } from "./collateralService"
 import { getGuarantorsByLoanId } from "./guarantorService"
@@ -66,4 +66,29 @@ export async function createLoan(body: LoanCreateInput): Promise<ApprovalRequest
 /** PUT /api/loans/{id} — status tidak boleh dikirim, diatur lewat PATCH. */
 export async function updateLoan(id: string, body: LoanCreateInput): Promise<ApprovalRequest> {
   return apiPut<ApprovalRequest>(`/loans/${encodeURIComponent(id)}`, body)
+}
+
+/** Status changes go through approval (finance/admin decides). */
+export async function approveLoan(id: string): Promise<ApprovalRequest> {
+  return apiPatch<ApprovalRequest>(`/loans/${encodeURIComponent(id)}/approve`, {})
+}
+
+export async function rejectLoan(id: string): Promise<ApprovalRequest> {
+  return apiPatch<ApprovalRequest>(`/loans/${encodeURIComponent(id)}/reject`, {})
+}
+
+export async function disburseLoan(id: string): Promise<ApprovalRequest> {
+  return apiPatch<ApprovalRequest>(`/loans/${encodeURIComponent(id)}/disburse`, {})
+}
+
+export async function settleLoan(id: string): Promise<ApprovalRequest> {
+  return apiPatch<ApprovalRequest>(`/loans/${encodeURIComponent(id)}/settle`, {})
+}
+
+/** Admin-only: direct status override (no approval flow). */
+export async function adminUpdateLoanStatus(
+  id: string,
+  status: Loan["status"],
+): Promise<Loan> {
+  return apiPatch<Loan>(`/loans/${encodeURIComponent(id)}/status`, { status })
 }

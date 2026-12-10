@@ -7,7 +7,7 @@ import { invoiceCreateFields } from "@/forms/createFields"
 import { formatDate, formatIDR } from "@/lib/format"
 import { toFormValues } from "@/lib/formValues"
 import { useAsync } from "@/hooks/useApi"
-import { useCanWrite } from "@/hooks/useAuth"
+import { useAuth, useCanCrudCreditFinance } from "@/hooks/useAuth"
 import { proposalNotice, useNotice } from "@/hooks/useNotice"
 import {
   createInvoice,
@@ -37,7 +37,9 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
 }
 
 export default function InvoicesPage() {
-  const canWrite = useCanWrite()
+  const canWrite = useCanCrudCreditFinance()
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{
     id: string
@@ -151,7 +153,7 @@ export default function InvoicesPage() {
             >
               <Download className="h-4.5 w-4.5" />
             </button>
-            <RowActions
+            <RowActions canEdit={canWrite}
               detailPath={`/invoices/${encodeURIComponent(r.id)}`}
               onEdit={() => void openEdit(r.id)}
             />
@@ -186,7 +188,7 @@ export default function InvoicesPage() {
           }
           onSuccess={(result) => {
             setEditing(null)
-            setNotice(proposalNotice(result))
+            setNotice(isAdmin ? "Perubahan berhasil disimpan." : proposalNotice(result))
             refetch()
           }}
           onClose={() => setEditing(null)}

@@ -1,13 +1,33 @@
-import { formatRupiah } from "@/lib/dashboard"
+import { formatRupiah, type DashboardLoan } from "@/lib/dashboard"
 
-const metrics = [
-  { label: "Total Active Exposure", value: 450000000, accent: "text-slate-900" },
-  { label: "Ready for Disbursement", value: 50000000, accent: "text-blue-600" },
-  { label: "Collateral Value", value: 700000000, accent: "text-blue-600" },
-  { label: "Settled This Month", value: 150000000, accent: "text-blue-600" },
-]
+function sum(loans: DashboardLoan[], predicate: (l: DashboardLoan) => boolean) {
+  return loans.filter(predicate).reduce((acc, l) => acc + (Number(l.loanAmount) || 0), 0)
+}
 
-export function MetricCards() {
+export function MetricCards({ loans }: { loans: DashboardLoan[] }) {
+  const metrics = [
+    {
+      label: "Total Active Exposure",
+      value: sum(loans, (l) => l.status === "DISBURSED" || l.status === "ACTIVE"),
+      accent: "text-slate-900",
+    },
+    {
+      label: "Ready for Disbursement",
+      value: sum(loans, (l) => l.status === "APPROVED"),
+      accent: "text-blue-600",
+    },
+    {
+      label: "Pending Proposals / New",
+      value: sum(loans, (l) => l.status === "PENDING"),
+      accent: "text-amber-600",
+    },
+    {
+      label: "Settled (PAID)",
+      value: sum(loans, (l) => l.status === "PAID" || l.status === "SETTLED"),
+      accent: "text-purple-600",
+    },
+  ]
+
   return (
     <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-4">
       {metrics.map((metric) => (
