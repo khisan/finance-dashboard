@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
+import { getRememberedEmail } from "@/lib/authStorage"
 import { Lock, Mail, Eye, EyeOff, ArrowRight } from "lucide-react"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState("")
 
   const { login, getUser } = useAuth()
   const navigate = useNavigate()
+
+  // Autofill email terakhir yang dicentang "Ingat saya".
+  useEffect(() => {
+    const savedEmail = getRememberedEmail()
+    if (savedEmail) {
+      setEmail(savedEmail)
+      setRememberMe(true)
+    }
+  }, [])
 
   useEffect(() => {
     if (!error) return
@@ -32,7 +43,7 @@ export default function LoginPage() {
 
     try {
       // Panggil fungsi login dari AuthContext
-      await login({ email, password })
+      await login({ email, password, rememberMe })
 
       await getUser(email)
       navigate("/dashboard", { replace: true })
@@ -118,6 +129,8 @@ export default function LoginPage() {
             <label className="flex items-center gap-2 text-slate-400 cursor-pointer">
               <input
                 type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
                 className="rounded bg-slate-900 border-slate-700 text-blue-600 focus:ring-0 focus:ring-offset-0"
               />
               <span>Ingat saya</span>

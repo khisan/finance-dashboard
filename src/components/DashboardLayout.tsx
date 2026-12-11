@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Outlet, useNavigate, useLocation } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
+import { clearAuthStorage } from "@/lib/authStorage"
 import Sidebar from "./Sidebar"
 import {
   MenuIcon,
@@ -92,8 +93,7 @@ export default function DashboardLayout() {
             <button
               className="cursor-pointer flex items-center gap-2 rounded-lg p-1.5 text-stone-500 hover:bg-stone-100"
               onClick={() => {
-                localStorage.removeItem("user")
-                localStorage.removeItem("authToken")
+                clearAuthStorage()
                 navigate("/login")
               }}
             >

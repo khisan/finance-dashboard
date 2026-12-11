@@ -1,5 +1,6 @@
 import axios, { InternalAxiosRequestConfig } from "axios"
 import { redirectToLogin } from "../utils/loginRedirect"
+import { readAuthToken } from "../lib/authStorage"
 
 // Endpoint publik: 401 di sini berarti kredensial salah, bukan sesi expired.
 const PUBLIC_AUTH_ENDPOINTS = ["/auth/login", "/auth/register"]
@@ -14,7 +15,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem("authToken") // Retrieve the auth token from local storage
+    const token = readAuthToken() // Token may live in localStorage (remembered) or sessionStorage
     if (token) {
       config.headers.Authorization = `Bearer ${token}` // Attach the token to the Authorization header
     }

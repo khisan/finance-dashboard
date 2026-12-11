@@ -3,6 +3,8 @@ import { User } from "./user"
 export interface LoginRequest {
   email: string
   password: string
+  /** True: longer-lived session (7 days) + remembered email. */
+  rememberMe?: boolean
 }
 
 export interface RegisterRequest {

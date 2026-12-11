@@ -1,8 +1,8 @@
-const AUTH_STORAGE_KEYS = ["authToken", "user"] as const
+import { clearAuthStorage as clearStoredAuth } from "../lib/authStorage"
 
-/** Hapus sesi lokal agar state login tidak kembali aktif setelah redirect. */
+/** Hapus sesi lokal (localStorage + sessionStorage) agar state login tidak kembali aktif setelah redirect. */
 export function clearAuthStorage() {
-  AUTH_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key))
+  clearStoredAuth()
 }
 
 /** Lempar user ke halaman login ketika sesi tidak lagi valid. */

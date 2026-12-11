@@ -2,6 +2,14 @@ import { useState, useEffect, createContext, useContext } from "react"
 import { LoginRequest, AuthContextType } from "../types/auth"
 import { User } from "@/types/user"
 import { authServices } from "@/services/auth/authService"
+import {
+  clearAuthStorage,
+  persistAuthSession,
+  persistAuthUser,
+  readAuthToken,
+  readAuthUserRaw,
+  setRememberedEmail,
+} from "@/lib/authStorage"
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -11,24 +19,22 @@ interface AuthProviderProps {
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(() => {
-    const storedUser = localStorage.getItem("user")
+    const storedUser = readAuthUserRaw()
     if (!storedUser) return null
     try {
       return JSON.parse(storedUser)
     } catch (error) {
       console.error("Gagal parse data user:", error)
-      localStorage.removeItem("user")
+      clearAuthStorage()
       return null
     }
   })
-  const [token, setToken] = useState<string | null>(
-    () => localStorage.getItem("authToken") || null,
-  )
+  const [token, setToken] = useState<string | null>(() => readAuthToken())
   const [isLoading, setIsLoading] = useState<boolean>(false)
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user")
-    const storedToken = localStorage.getItem("authToken")
+    const storedUser = readAuthUserRaw()
+    const storedToken = readAuthToken()
 
     if (storedUser && storedToken) {
       try {
@@ -36,8 +42,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setToken(storedToken)
       } catch (error) {
         console.error("Gagal parse data user:", error)
-        localStorage.removeItem("user")
-        localStorage.removeItem("authToken")
+        clearAuthStorage()
       }
     }
 
@@ -48,7 +53,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setIsLoading(true)
     try {
       const token = await authServices.login(credentials)
-      localStorage.setItem("authToken", token)
+      const remember = credentials.rememberMe === true
+      persistAuthSession(token, remember)
+      setRememberedEmail(remember ? credentials.email : null)
       setToken(token)
     } catch (error) {
       throw error
@@ -58,8 +65,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }
 
   const logout = () => {
-    localStorage.removeItem("user")
-    localStorage.removeItem("authToken")
+    // Session is cleared from both storages; the remembered email stays
+    // so the login form can still autofill it next time.
+    clearAuthStorage()
     setUser(null)
     setToken(null)
   }
@@ -68,8 +76,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setIsLoading(true)
     try {
       const user = await authServices.getUser(email)
-      const userStr = JSON.stringify(user)
-      localStorage.setItem("user", userStr)
+      persistAuthUser(JSON.stringify(user))
       setUser(user)
       console.log("set user: ", user)
     } catch (e) {
