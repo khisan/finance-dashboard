@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./context/AuthContext"
 import ProtectedRoute from "./components/ProtectedRoute"
 import LoginPage from "./pages/Login"
+import ForgotPasswordPage from "./pages/ForgotPassword"
+import ResetPasswordPage from "./pages/ResetPassword"
 import DashboardLayout from "./components/DashboardLayout"
 import { Dashboard } from "./pages/Dashboard"
 import Customers from "./pages/Customers"
@@ -22,6 +24,8 @@ function App() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<DashboardLayout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />

@@ -3,7 +3,7 @@ import { redirectToLogin } from "../utils/loginRedirect"
 import { readAuthToken } from "../lib/authStorage"
 
 // Endpoint publik: 401 di sini berarti kredensial salah, bukan sesi expired.
-const PUBLIC_AUTH_ENDPOINTS = ["/auth/login", "/auth/register"]
+const PUBLIC_AUTH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"]
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,

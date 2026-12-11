@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
 import { getRememberedEmail } from "@/lib/authStorage"
 import { Lock, Mail, Eye, EyeOff, ArrowRight } from "lucide-react"
@@ -135,9 +135,9 @@ export default function LoginPage() {
               />
               <span>Ingat saya</span>
             </label>
-            <a href="#" className="text-blue-400 hover:underline">
+            <Link to="/forgot-password" className="text-blue-400 hover:underline">
               Lupa password?
-            </a>
+            </Link>
           </div>
 
           {/* Material Style Button */}

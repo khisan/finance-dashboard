@@ -6,6 +6,8 @@ import { User } from "@/types/user"
 const AUTH_ENDPOINTS = {
   LOGIN: "/auth/login",
   REGISTER: "/auth/register",
+  FORGOT_PASSWORD: "/auth/forgot-password",
+  RESET_PASSWORD: "/auth/reset-password",
   REFRESH_TOKEN: "/auth/refresh-token",
   LOGOUT: "/auth/logout",
 } as const
@@ -23,6 +25,23 @@ export const authServices = {
     const response = await api.post<ApiResponse<string>>(
       AUTH_ENDPOINTS.REGISTER,
       userData,
+    )
+    return response.data.data
+  },
+
+  /** Backend always answers generically so emails cannot be enumerated. */
+  forgotPassword: async (email: string): Promise<string> => {
+    const response = await api.post<ApiResponse<string>>(
+      AUTH_ENDPOINTS.FORGOT_PASSWORD,
+      { email },
+    )
+    return response.data.data
+  },
+
+  resetPassword: async (token: string, newPassword: string): Promise<string> => {
+    const response = await api.post<ApiResponse<string>>(
+      AUTH_ENDPOINTS.RESET_PASSWORD,
+      { token, newPassword },
     )
     return response.data.data
   },
