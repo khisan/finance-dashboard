@@ -29,16 +29,16 @@ export function MetricCards({ loans }: { loans: DashboardLoan[] }) {
   ]
 
   return (
-    <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-4">
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4 lg:mb-8">
       {metrics.map((metric) => (
         <div
           key={metric.label}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
         >
           <p className="text-xs font-medium text-slate-500 uppercase">
             {metric.label}
           </p>
-          <p className={`mt-2 text-2xl font-bold ${metric.accent}`}>
+          <p className={`mt-2 text-base leading-snug font-bold break-words sm:text-2xl ${metric.accent}`}>
             {formatRupiah(metric.value)}
           </p>
         </div>

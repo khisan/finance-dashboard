@@ -56,7 +56,13 @@ export default function DashboardLayout() {
         />
       ) : null}
 
-      <aside className="sticky top-0 flex w-60 flex-col border-r border-stone-200 bg-white">
+      <aside
+        className={`top-0 flex-col border-r border-stone-200 bg-white ${
+          mobileOpen
+            ? "fixed inset-y-0 left-0 z-50 flex h-full w-72 max-w-[85vw] shadow-2xl"
+            : "hidden md:sticky md:flex md:h-dvh md:w-60"
+        }`}
+      >
         <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
       </aside>
 

@@ -75,27 +75,27 @@ export function LoanPanel({
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 className="border-b border-slate-100 pb-3 text-lg font-bold text-slate-900">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <h3 className="border-b border-slate-100 pb-3 text-base font-bold break-words text-slate-900 sm:text-lg">
         No. Pinjaman: <span className="text-blue-600">{loan.id}</span>
       </h3>
 
       <div className="mt-4 space-y-3 text-sm">
-        <div className="flex justify-between">
+        <div className="flex items-start justify-between gap-3">
           <span className="text-slate-500">Borrower:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="min-w-0 text-right font-semibold break-words text-slate-900">
             {loan.borrowerName}
           </span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex items-start justify-between gap-3">
           <span className="text-slate-500">Loan Amount:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="min-w-0 text-right font-semibold break-words text-slate-900">
             {formatRupiah(loan.loanAmount)}
           </span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex items-start justify-between gap-3">
           <span className="text-slate-500">Tenor & Rate:</span>
-          <span className="font-medium text-slate-900">
+          <span className="min-w-0 text-right font-medium break-words text-slate-900">
             {loan.tenorMonths} Bulan ({loan.interestRate}%)
           </span>
         </div>
@@ -128,7 +128,7 @@ export function LoanPanel({
               type="button"
               disabled={busy !== null}
               onClick={handleApprove}
-              className="cursor-pointer rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="cursor-pointer rounded-xl bg-blue-600 min-h-11 py-3 text-sm font-bold sm:text-xs text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
             >
               {busy === "approve" ? "Mengajukan..." : "Approve"}
             </button>
@@ -136,7 +136,7 @@ export function LoanPanel({
               type="button"
               disabled={busy !== null}
               onClick={handleReject}
-              className="cursor-pointer rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50"
+              className="cursor-pointer rounded-xl border border-red-200 bg-red-50 min-h-11 py-3 text-sm font-bold sm:text-xs text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50"
             >
               {busy === "reject" ? "Mengajukan..." : "Reject"}
             </button>
@@ -148,7 +148,7 @@ export function LoanPanel({
             type="button"
             disabled={busy !== null || !loan.backendId}
             onClick={() => onDisburse?.(loan)}
-            className="cursor-pointer w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
+            className="cursor-pointer w-full rounded-xl bg-blue-600 min-h-11 py-3 text-sm font-bold sm:text-xs text-white hover:bg-blue-700 transition-colors disabled:opacity-50"
           >
             Process Disbursement
           </button>
@@ -159,7 +159,7 @@ export function LoanPanel({
             type="button"
             disabled={busy !== null}
             onClick={handleSettle}
-            className="cursor-pointer w-full rounded-xl bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700 transition-colors disabled:opacity-50"
+            className="cursor-pointer w-full rounded-xl bg-purple-600 min-h-11 py-3 text-sm font-bold sm:text-xs text-white hover:bg-purple-700 transition-colors disabled:opacity-50"
           >
             {busy === "settle" ? "Mengajukan..." : "Process Settlement (Pelunasan)"}
           </button>

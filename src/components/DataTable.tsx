@@ -73,7 +73,7 @@ export function DataTable<T extends object>({
   const header =
     title || subtitle || action ? (
       <div className="px-4 py-3 border-b border-stone-200">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {title && (
               <h1 className="text-lg font-semibold text-stone-900">{title}</h1>
@@ -82,7 +82,7 @@ export function DataTable<T extends object>({
               <p className="text-sm text-stone-500 mt-0.5">{subtitle}</p>
             )}
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? <div className="w-full shrink-0 sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">{action}</div> : null}
         </div>
       </div>
     ) : null
@@ -139,8 +139,50 @@ export function DataTable<T extends object>({
             }}
           />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        {/* Mobile: stacked cards instead of a squeezed/horizontally-scrolling table */}
+        {paged.length === 0 ? (
+          <p className="rounded-xl border border-stone-200 bg-white px-4 py-6 text-center text-sm text-stone-400 md:hidden">
+            Tidak ada hasil untuk pencarian ini.
+          </p>
+        ) : (
+          <div className="grid gap-3 md:hidden">
+            {paged.map((row, i) => (
+              <div
+                key={i}
+                className="space-y-2 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+              >
+                {columns.map((c, ci) => (
+                  <div
+                    key={c.key}
+                    className={`flex items-start justify-between gap-3 ${
+                      ci === 0 ? "border-b border-stone-100 pb-2" : "text-sm"
+                    }`}
+                  >
+                    <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+                      {c.header}
+                    </span>
+                    <span
+                      className={`min-w-0 text-right break-words [&_*]:whitespace-normal ${
+                        ci === 0 ? "font-semibold text-stone-900" : "text-stone-700"
+                      }`}
+                    >
+                      {c.render
+                        ? c.render(row)
+                        : String((row as Record<string, unknown>)[c.key] ?? "—")}
+                    </span>
+                  </div>
+                ))}
+                {rowActions ? (
+                  <div className="flex items-center justify-end gap-2 border-t border-stone-100 pt-3">
+                    {rowActions(row)}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="bg-stone-50 text-center text-xs font-semibold text-stone-500 uppercase tracking-wide">
                 {columns.map((c) => (
@@ -157,7 +199,16 @@ export function DataTable<T extends object>({
               </tr>
             </thead>
             <tbody>
-              {paged.map((row, i) => (
+              {paged.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length + (rowActions ? 1 : 0)}
+                    className="px-4 py-6 text-center text-sm text-stone-400"
+                  >
+                    Tidak ada hasil untuk pencarian ini.
+                  </td>
+                </tr>
+              ) : paged.map((row, i) => (
                 <tr key={i} className="hover:bg-stone-50/70 text-center">
                   {columns.map((c) => (
                     <td

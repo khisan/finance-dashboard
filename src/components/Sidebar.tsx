@@ -121,8 +121,8 @@ export default function Sidebar({
   const pendingCount = usePendingApprovalCount(canApprove)
 
   return (
-    <aside className="flex h-full flex-col border-r border-stone-200 bg-white">
-      <div className="flex items-center gap-3 px-4 py-4">
+    <aside className="flex h-full min-h-0 flex-col border-r border-stone-200 bg-white">
+      <div className="flex shrink-0 items-center gap-3 px-4 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
           <DashboardIcon className="h-5 w-5" />
         </div>
@@ -143,7 +143,7 @@ export default function Sidebar({
         </button>
       </div>
 
-      <div className="px-3 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
         {navGroups(canApprove, financeFocus, pendingCount).map((group) => (
           <div key={group.label}>
             <p className="mb-1 px-3 pt-3 text-[10px] font-semibold uppercase tracking-widest text-stone-400">

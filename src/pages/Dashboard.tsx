@@ -72,10 +72,10 @@ export const Dashboard = () => {
   }
 
   return (
-    <div className="rounded-2xl bg-slate-50 p-6 font-sans text-slate-800">
-      <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="rounded-2xl bg-slate-50 p-4 font-sans text-slate-800 sm:p-6">
+      <header className="mb-5 flex flex-col justify-between gap-4 sm:mb-8 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
             Loan Operation & Management
           </h1>
           <p className="text-sm text-slate-500">
@@ -86,7 +86,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="cursor-pointer flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors"
+            className="cursor-pointer flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors sm:w-auto"
           >
             + Create New Loan
           </button>
@@ -124,7 +124,7 @@ export const Dashboard = () => {
 
       <MetricCards loans={loans} />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3 lg:gap-8">
         <LoanList
           loans={loans}
           selectedId={selectedLoan?.id ?? ""}

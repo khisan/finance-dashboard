@@ -104,8 +104,38 @@ export function DetailView({
               {section.emptyText ?? "Belum ada data."}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <>
+              {/* Mobile: stacked cards per row; table on md screens up */}
+              <div className="space-y-3 p-4 md:hidden">
+                {section.rows.map((row, i) => (
+                  <div
+                    key={i}
+                    className="space-y-2 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                  >
+                    {section.columns.map((c, ci) => (
+                      <div
+                        key={c.key}
+                        className={`flex items-start justify-between gap-3 ${
+                          ci === 0 ? "border-b border-stone-100 pb-2" : "text-sm"
+                        }`}
+                      >
+                        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+                          {c.header}
+                        </span>
+                        <span
+                          className={`min-w-0 text-right break-words [&_*]:whitespace-normal ${
+                            ci === 0 ? "font-semibold text-stone-900" : "text-stone-700"
+                          }`}
+                        >
+                          {c.render(row)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="bg-stone-50 text-left text-xs font-semibold uppercase tracking-wide text-stone-500">
                     {section.columns.map((c) => (
@@ -127,7 +157,8 @@ export function DetailView({
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </Card>
       ))}
