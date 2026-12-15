@@ -120,7 +120,7 @@ export default function LoanDetail() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const canWrite = useCanCrudCreditFinance()
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
   const [editing, setEditing] = useState(false)
   const [statusSaving, setStatusSaving] = useState(false)
   const [statusError, setStatusError] = useState<string | null>(null)

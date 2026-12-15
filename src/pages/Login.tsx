@@ -2,13 +2,23 @@ import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
 import { getRememberedEmail } from "@/lib/authStorage"
+import { authServices } from "@/services/auth/authService"
+import type { DemoAccountSummary } from "@/types/auth"
+import { DEMO_ACCOUNTS } from "@/lib/demoAccounts"
 import { Lock, Mail, Eye, EyeOff, ArrowRight } from "lucide-react"
+
+// Quick-fill demo picker is for dev/demo builds only, never production.
+const showDemoAccounts =
+  import.meta.env.DEV || import.meta.env.VITE_DEMO_ACCOUNTS === "true"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
+  // null = backend list not loaded/failed (fall back to the fixture list);
+  // a loaded list is authoritative: only demo accounts existing in the DB show.
+  const [backendDemoAccounts, setBackendDemoAccounts] = useState<DemoAccountSummary[] | null>(null)
   const [error, setError] = useState("")
 
   const { login, getUser } = useAuth()
@@ -24,6 +34,22 @@ export default function LoginPage() {
   }, [])
 
   useEffect(() => {
+    if (!showDemoAccounts) return
+    let alive = true
+    authServices
+      .getDemoAccounts()
+      .then((list) => {
+        if (alive) setBackendDemoAccounts(list)
+      })
+      .catch(() => {
+        if (alive) setBackendDemoAccounts(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
     if (!error) return
     const timer = setTimeout(() => {
       setError("")
@@ -31,6 +57,16 @@ export default function LoginPage() {
 
     return () => clearTimeout(timer)
   }, [error])
+
+  const visibleDemoAccounts =
+    backendDemoAccounts === null
+      ? DEMO_ACCOUNTS
+      : backendDemoAccounts.flatMap((item) => {
+          const fixture = DEMO_ACCOUNTS.find(
+            (account) => account.email === item.email.toLowerCase(),
+          )
+          return fixture ? [{ ...fixture, label: item.label || fixture.label }] : []
+        })
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -148,6 +184,34 @@ export default function LoginPage() {
             <span>Login</span>
           </button>
         </form>
+
+        {showDemoAccounts && visibleDemoAccounts.length > 0 ? (
+          <div className="mt-6 border-t border-slate-700/60 pt-5">
+            <p className="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Akun Demo — klik untuk mengisi
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {visibleDemoAccounts.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(acc.email)
+                    setPassword(acc.password)
+                    setError("")
+                  }}
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-left transition-colors hover:border-blue-500"
+                >
+                  <span className="block text-xs font-semibold text-white">{acc.label}</span>
+                  <span className="block text-[11px] break-all text-slate-400">{acc.email}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-center text-[11px] text-slate-500">
+              Hanya untuk development/demo. Superadmin tidak disertakan.
+            </p>
+          </div>
+        ) : null}
       </div>
     </div>
   )

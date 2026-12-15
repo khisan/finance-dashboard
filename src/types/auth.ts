@@ -7,6 +7,13 @@ export interface LoginRequest {
   rememberMe?: boolean
 }
 
+/** Summary of a demo account as listed by the backend (never includes a password). */
+export interface DemoAccountSummary {
+  label: string
+  email: string
+  role: string
+}
+
 export interface RegisterRequest {
   fullName: string
   email: string

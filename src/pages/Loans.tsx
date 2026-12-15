@@ -14,7 +14,7 @@ import { DataTable } from "@/components/DataTable"
 
 export default function LoansPage() {
   const { user } = useAuth()
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
   const canWrite = useCanCrudCreditFinance()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)

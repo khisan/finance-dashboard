@@ -19,7 +19,7 @@ import { DataTable } from "@/components/DataTable"
 export default function GuarantorsPage() {
   const canWrite = useCanCrudCreditFinance()
   const { user } = useAuth()
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)

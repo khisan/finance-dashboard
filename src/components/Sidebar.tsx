@@ -2,7 +2,7 @@ import type { ComponentType } from "react"
 import { NavLink } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
 import { usePendingApprovalCount } from "@/hooks/usePendingApprovalCount"
-import { isApprover, isFinance } from "@/lib/roles"
+import { isApprover, isFinance, isSuperAdmin } from "@/lib/roles"
 import {
   DashboardIcon,
   LoansIcon,
@@ -37,6 +37,7 @@ function navGroups(
   canApprove: boolean,
   financeFocus: boolean,
   pendingCount: number,
+  canManageUsers: boolean,
 ): NavGroup[] {
   return [
     // Finance lands on approvals first: its only write action is deciding proposals.
@@ -63,7 +64,9 @@ function navGroups(
       label: "Master Data",
       items: [
         { name: "Customers", path: "/customers", icon: UsersIcon },
-        { name: "Users", path: "/users", icon: PersonIcon },
+        ...(canManageUsers
+          ? [{ name: "Users", path: "/users", icon: PersonIcon }]
+          : []),
       ],
     },
     {
@@ -117,6 +120,7 @@ export default function Sidebar({
 }) {
   const { user } = useAuth()
   const canApprove = isApprover(user?.role)
+  const canManageUsers = isSuperAdmin(user?.role)
   const financeFocus = isFinance(user?.role)
   const pendingCount = usePendingApprovalCount(canApprove)
 
@@ -144,7 +148,7 @@ export default function Sidebar({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
-        {navGroups(canApprove, financeFocus, pendingCount).map((group) => (
+        {navGroups(canApprove, financeFocus, pendingCount, canManageUsers).map((group) => (
           <div key={group.label}>
             <p className="mb-1 px-3 pt-3 text-[10px] font-semibold uppercase tracking-widest text-stone-400">
               {group.label}

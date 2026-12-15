@@ -19,8 +19,8 @@ export function LoanPanel({
   // - Approve/Reject: admin & finance (langsung ubah status loan).
   // - Disburse/Settle: admin, finance, staff (operasional).
   // - Staff/user tidak dapat approve/reject.
-  const canDecide = user?.role === "admin" || user?.role === "finance"
-  const canProcess = user?.role === "admin" || user?.role === "staff" || user?.role === "finance"
+  const canDecide = user?.role === "superadmin" || user?.role === "admin" || user?.role === "finance"
+  const canProcess = user?.role === "superadmin" || user?.role === "admin" || user?.role === "staff" || user?.role === "finance"
   const [busy, setBusy] = useState<string | null>(null)
 
   const canSettle = loan.status === "ACTIVE" || loan.status === "DISBURSED"
@@ -57,8 +57,8 @@ export function LoanPanel({
     }
     setBusy("settle")
     try {
-      // admin/finance can settle directly; staff uses proposal flow
-      if (user?.role === "admin" || user?.role === "finance") {
+      // superadmin/admin/finance can settle directly; staff uses proposal flow
+      if (user?.role === "superadmin" || user?.role === "admin" || user?.role === "finance") {
         await adminUpdateLoanStatus(loan.backendId, "PAID")
         onNotice?.(`Pinjaman ${loan.id} berhasil ditandai lunas.`)
       } else {

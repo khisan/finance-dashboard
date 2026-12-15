@@ -18,7 +18,7 @@ import type { ApprovalRequest } from "@/types/approval"
 /** Operation overview: real loan data from API. */
 export const Dashboard = () => {
   const { user } = useAuth()
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
   const canWrite = useCanCrudCreditFinance()
   const [open, setOpen] = useState(false)
   const [detailLoan, setDetailLoan] = useState<DashboardLoan | null>(null)

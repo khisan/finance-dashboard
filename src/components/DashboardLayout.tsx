@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Outlet, useNavigate, useLocation } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
+import { isDemoAccountEmail } from "@/lib/demoAccounts"
 import { clearAuthStorage } from "@/lib/authStorage"
 import Sidebar from "./Sidebar"
 import {
@@ -107,6 +108,18 @@ export default function DashboardLayout() {
             </button>
           </div>
         </header>
+
+        {isDemoAccountEmail(user?.email) ? (
+          <div
+            role="status"
+            className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 sm:px-6"
+          >
+            <p className="text-xs font-medium text-amber-800">
+              Mode demo — kamu login sebagai akun demo. Data di sini bisa diubah
+              pengunjung dan akan direset secara berkala. Jangan masukkan data asli.
+            </p>
+          </div>
+        ) : null}
 
         <main className="flex-1 w-full p-4 sm:p-6 lg:p-8">
           <Outlet />

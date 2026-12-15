@@ -271,6 +271,7 @@ export const userCreateFields: FormField[] = [
     defaultValue: "user",
     options: [
       { value: "user", label: "User" },
+      { value: "superadmin", label: "Superadmin" },
       { value: "admin", label: "Admin" },
       { value: "staff", label: "Staff" },
       { value: "finance", label: "Finance" },

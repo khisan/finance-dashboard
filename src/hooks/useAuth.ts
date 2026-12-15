@@ -11,26 +11,26 @@ export const useAuth = () => {
   return context
 }
 
-/** Only admin can create/update/delete business data. Staff/user are view-only; finance approves via Approvals page. */
+/** Admin/superadmin can create/update/delete business data. Staff/user are view-only; finance approves via Approvals page. */
 export const useCanWrite = (): boolean => {
   const { user } = useAuth()
-  return user?.role === "admin"
+  return user?.role === "admin" || user?.role === "superadmin"
 }
 
-/** Admin manages users. */
+/** Only superadmin manages user accounts. Admin has no Users access at all. */
 export const useCanManageUsers = (): boolean => {
   const { user } = useAuth()
-  return user?.role === "admin"
+  return user?.role === "superadmin"
 }
 
-/** Credit/finance menus: admin and staff can CRUD; user is view-only. */
+/** Credit/finance menus: superadmin/admin and staff can CRUD; user is view-only. */
 export const useCanCrudCreditFinance = (): boolean => {
   const { user } = useAuth()
-  return user?.role === "admin" || user?.role === "staff"
+  return user?.role === "superadmin" || user?.role === "admin" || user?.role === "staff"
 }
 
-/** Master data (customers) writable by admin/staff; user view-only. */
+/** Master data (customers) writable by superadmin/admin/staff; user view-only. */
 export const useCanManageMasterData = (): boolean => {
   const { user } = useAuth()
-  return user?.role === "admin" || user?.role === "staff"
+  return user?.role === "superadmin" || user?.role === "admin" || user?.role === "staff"
 }

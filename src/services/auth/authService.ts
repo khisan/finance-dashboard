@@ -1,5 +1,5 @@
 import api from "../api"
-import { LoginRequest, RegisterRequest } from "../../types/auth"
+import { DemoAccountSummary, LoginRequest, RegisterRequest } from "../../types/auth"
 import { ApiResponse } from "@/types/api"
 import { User } from "@/types/user"
 
@@ -8,6 +8,7 @@ const AUTH_ENDPOINTS = {
   REGISTER: "/auth/register",
   FORGOT_PASSWORD: "/auth/forgot-password",
   RESET_PASSWORD: "/auth/reset-password",
+  DEMO_ACCOUNTS: "/auth/demo-accounts",
   REFRESH_TOKEN: "/auth/refresh-token",
   LOGOUT: "/auth/logout",
 } as const
@@ -27,6 +28,14 @@ export const authServices = {
       userData,
     )
     return response.data.data
+  },
+
+  /** Demo accounts that actually exist in the backend DB (empty unless backend demo mode is on). */
+  getDemoAccounts: async (): Promise<DemoAccountSummary[]> => {
+    const response = await api.get<ApiResponse<DemoAccountSummary[]>>(
+      AUTH_ENDPOINTS.DEMO_ACCOUNTS,
+    )
+    return response.data.data ?? []
   },
 
   /** Backend always answers generically so emails cannot be enumerated. */

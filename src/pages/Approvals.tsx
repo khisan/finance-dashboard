@@ -320,7 +320,7 @@ export default function ApprovalsPage() {
         rowActions={(r) => {
           const canCancel =
             r.status === "PENDING" &&
-            (user?.role === "admin" || (!canDecide && user?.id === r.requestedById))
+            (user?.role === "superadmin" || user?.role === "admin" || (!canDecide && user?.id === r.requestedById))
 
           return (
             <div className="flex flex-col items-center gap-2">

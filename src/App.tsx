@@ -1,6 +1,7 @@
-import { Routes, Route, Navigate } from "react-router-dom"
+import { Outlet, Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./context/AuthContext"
 import ProtectedRoute from "./components/ProtectedRoute"
+import { useAuth } from "@/hooks/useAuth"
 import LoginPage from "./pages/Login"
 import ForgotPasswordPage from "./pages/ForgotPassword"
 import ResetPasswordPage from "./pages/ResetPassword"
@@ -19,6 +20,12 @@ import AuditTrailPage from "./pages/AuditTrail"
 import ResourceDetail from "./pages/ResourceDetail"
 import LoanDetail from "./pages/LoanDetail"
 
+/** User management is superadmin-only: other roles never reach the Users pages. */
+function SuperAdminRoute() {
+  const { user } = useAuth()
+  return user?.role === "superadmin" ? <Outlet /> : <Navigate to="/dashboard" replace />
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -36,7 +43,10 @@ function App() {
             <Route path="guarantors" element={<Guarantors />} />
             <Route path="invoices" element={<Invoices />} />
             <Route path="disbursements" element={<Disbursements />} />
-            <Route path="users" element={<Users />} />
+            <Route element={<SuperAdminRoute />}>
+              <Route path="users" element={<Users />} />
+              <Route path="users/:id" element={<ResourceDetail resource="users" />} />
+            </Route>
             <Route path="approvals" element={<ApprovalsPage />} />
             <Route path="audit-trail" element={<AuditTrailPage />} />
             <Route path="settings" element={<Settings />} />
@@ -46,7 +56,6 @@ function App() {
             <Route path="guarantors/:id" element={<ResourceDetail resource="guarantors" />} />
             <Route path="invoices/:id" element={<ResourceDetail resource="invoices" />} />
             <Route path="disbursements/:id" element={<ResourceDetail resource="disbursements" />} />
-            <Route path="users/:id" element={<ResourceDetail resource="users" />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

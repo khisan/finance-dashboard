@@ -39,7 +39,7 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
 export default function InvoicesPage() {
   const canWrite = useCanCrudCreditFinance()
   const { user } = useAuth()
-  const isAdmin = user?.role === "admin"
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<{
     id: string
